@@ -13,6 +13,7 @@
 
 
   type Product = {
+	slug: string;
     $id: string;
     $createdAt: string;
     $updatedAt: string;
@@ -72,36 +73,6 @@
       {/each}
     </div>
   {:else}
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-      {#each items as p}
-        <a href={`/produk/${p.$id}`}
-           class="group border border-slate-200 hover:border-orange-400/70 rounded-xl overflow-hidden bg-white transition-shadow hover:shadow-md">
-          <div class="relative aspect-square bg-slate-50">
-            <img src={imgUrl(p)} alt={p.name} class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-            {#if p.discount && p.discount > 0}
-              <span class="absolute top-2 left-2 rounded px-1.5 py-0.5 text-[11px] font-bold bg-[#ee4d2d] text-white shadow">
-                -{p.discount}%
-              </span>
-            {/if}
-          </div>
-
-          <div class="p-3">
-            <div class="text-[13px] text-slate-700 line-clamp-2 min-h-[36px]">{p.name}</div>
-            <div class="mt-1 flex items-baseline gap-1">
-              <div class="text-[#ee4d2d] font-extrabold text-[15px]">{formatIDR(p.price)}</div>
-            </div>
-            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-              <div class="flex items-center gap-1"><span class="text-yellow-400">★</span><span>{(p.rating ?? 5).toFixed(1)}</span></div>
-              <div>{p.sold ? `${p.sold.toLocaleString('id-ID')} terjual` : 'Baru'}</div>
-            </div>
-            {#if p.freeShipping}
-              <div class="mt-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
-                Gratis Ongkir
-              </div>
-            {/if}
-          </div>
-        </a>
-      {/each}
-    </div>
+  <!-- Daftar produk dipindahkan ke overview admin -->
   {/if}
 </section>

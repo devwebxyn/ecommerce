@@ -77,8 +77,10 @@ export const actions = {
         maxAge: 60 * 60 * 6 // 6 jam
       });
 
-  return redirect(303, "/dashboard");
-    } catch (err) {
+  throw redirect(303, "/dashboard");
+    } catch (err: unknown) {
+      // Biarkan Redirect dari SvelteKit lewat
+      if ((err as any)?.status && (err as any)?.location) throw err;
       console.error("Login error:", err);
       return fail(500, { error: "Login gagal." });
     }
