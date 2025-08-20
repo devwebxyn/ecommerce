@@ -1,38 +1,49 @@
-
 <script lang="ts">
-	export let data: any;
+  import { formatIDR } from "$lib/utils";
+  export let data: {
+    stats: { total: number; active: number; drafts: number; totalStock: number; totalValue: number; };
+    latest: Array<{ $id:string; name:string; price:number; stock:number; isPublished:boolean; imageUrl?: string }>;
+  };
 </script>
 
-<h1 class="text-2xl font-bold mb-4">Dashboard</h1>
-<p class="text-slate-600 mb-6">Selamat datang di Virello Admin.</p>
+<div class="space-y-8">
+  <div>
+    <h1 class="text-2xl font-semibold">Dashboard</h1>
+    <p class="text-gray-600">Selamat datang di Virello Admin.</p>
+  </div>
 
-<h2 class="text-xl font-bold mb-4">Daftar Produk</h2>
-{#if data?.items?.length === 0}
-	<p class="text-sm opacity-70">Belum ada produk.</p>
-{:else}
-	<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-		{#each data.items as p}
-			<div class="border rounded-xl overflow-hidden bg-white shadow">
-				<div class="aspect-square bg-gray-100">
-					{#if p.image}
-						<img src={p.image} alt={p.name ?? p.title} class="w-full h-full object-cover" />
-					{:else}
-						<div class="w-full h-full grid place-items-center text-sm text-gray-500">No image</div>
-					{/if}
-				</div>
-				<div class="p-4">
-					<div class="font-semibold text-lg">{p.name ?? p.title ?? p.slug ?? p.$id}</div>
-					<div class="text-slate-600 text-sm mb-2">{p.slug ?? p.$id}</div>
-					<div class="font-bold text-blue-600 mb-2">{p.price ? `Rp ${p.price.toLocaleString('id-ID')}` : '-'}</div>
-					<div class="flex gap-2 mt-2">
-						<a class="px-3 py-1 rounded bg-blue-600 text-white" href={`/dashboard/products/${p.$id}/edit`}>Edit</a>
-						<form method="POST" action="/dashboard/products?/delete" class="inline" on:submit={(e)=>{ if(!confirm('Hapus produk ini?')) e.preventDefault(); }}>
-							<input type="hidden" name="id" value={p.$id} />
-							<button class="px-3 py-1 rounded bg-red-600 text-white" type="submit">Delete</button>
-						</form>
-					</div>
-				</div>
-			</div>
-		{/each}
-	</div>
-{/if}
+  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-2xl border bg-white p-5 shadow-sm"><div class="text-sm text-gray-500">Total Produk</div><div class="mt-2 text-2xl font-bold">{data.stats.total}</div></div>
+    <div class="rounded-2xl border bg-white p-5 shadow-sm"><div class="text-sm text-gray-500">Produk Aktif</div><div class="mt-2 text-2xl font-bold">{data.stats.active}</div></div>
+    <div class="rounded-2xl border bg-white p-5 shadow-sm"><div class="text-sm text-gray-500">Draft</div><div class="mt-2 text-2xl font-bold">{data.stats.drafts}</div></div>
+    <div class="rounded-2xl border bg-white p-5 shadow-sm"><div class="text-sm text-gray-500">Total Stok</div><div class="mt-2 text-2xl font-bold">{data.stats.totalStock}</div></div>
+  </section>
+
+  <section class="rounded-2xl border bg-white p-6 shadow-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold">Nilai Persediaan</h2>
+      <div class="text-xl font-bold">{formatIDR(data.stats.totalValue)}</div>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border bg-white p-6 shadow-sm">
+    <h2 class="mb-4 text-lg font-semibold">Produk Terbaru</h2>
+    {#if data.latest.length === 0}
+      <div class="text-sm text-gray-500">Belum ada produk.</div>
+    {:else}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {#each data.latest as p}
+          <div class="rounded-xl border overflow-hidden bg-white">
+            {#if p.imageUrl}
+              <img src={p.imageUrl} alt={p.name} class="w-full aspect-[16/9] object-cover" />
+            {/if}
+            <div class="p-4">
+              <div class="font-medium">{p.name}</div>
+              <div class="text-sm text-gray-600">{formatIDR(p.price)} • Stok {p.stock}</div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </section>
+</div>

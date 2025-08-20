@@ -1,95 +1,167 @@
-
 <script lang="ts">
-  export let form: any;
-  export let data: any;
+  import ProductCard from "$lib/components/ProductCard.svelte";
+  import Modal from "$lib/components/Modal.svelte";
+  import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+  import { enhance } from "$app/forms";
+
+  // tipe ringan biar enak di-TS
+  type Product = {
+    $id: string;
+    name: string;
+    price: number;
+    stock: number;
+    description?: string;
+    isPublished: boolean;
+    imageFileId?: string;
+    imageUrl?: string;
+  };
+
+  // data dari +page.server.ts
+  export let data: { products: Product[] };
+
+  // UI state
+  let addOpen = false;
+  let editOpen = false;
+  let delOpen = false;
+  let current: Product | null = null;
+  let loading = false;
+
+  // ✅ ini cara yang benar untuk menangkap 'result' dari enhance
+  import type { ActionResult } from "@sveltejs/kit";
+
+  const handleEnhance = () => {
+    return async ({ result }: { result: ActionResult }) => {
+      if (result.type === "success") {
+        addOpen = false;
+        editOpen = false;
+        delOpen = false;
+        // refresh supaya preview URL Storage pasti terbaru
+        location.reload();
+      }
+    };
+  };
+
+  function openAdd() { addOpen = true; }
+  function openEdit(p: Product) { current = p; editOpen = true; }
+  function openDelete(p: Product) { current = p; delOpen = true; }
 </script>
 
-<h1 class="text-xl font-bold mb-4">Tambah Produk</h1>
+<div class="flex items-center justify-between">
+  <h1 class="text-2xl font-semibold">Products</h1>
+  <button class="rounded-2xl bg-slate-900 px-4 py-2 text-white hover:bg-slate-800" on:click={openAdd}>
+    + Add Product
+  </button>
+</div>
 
-<form method="POST" enctype="multipart/form-data" class="space-y-4 max-w-xl">
-  <label class="block">
-    <span class="text-sm">Nama Produk</span>
-    <input name="name" required class="w-full rounded-xl ring-1 ring-slate-300 px-3 py-2" />
-  </label>
-
-  <div class="grid grid-cols-2 gap-3">
-    <label class="block">
-      <span class="text-sm">Harga (Rp)</span>
-      <input name="price" type="number" min="0" required class="w-full rounded-xl ring-1 ring-slate-300 px-3 py-2" />
-    </label>
-    <label class="block">
-      <span class="text-sm">Diskon (%)</span>
-      <input name="discount" type="number" min="0" max="100" value="0" class="w-full rounded-xl ring-1 ring-slate-300 px-3 py-2" />
-    </label>
+{#if data.products?.length}
+  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {#each data.products as p (p.$id)}
+      <ProductCard item={p} onEdit={openEdit} onDelete={openDelete} />
+    {/each}
   </div>
-
-  <div class="grid grid-cols-2 gap-3">
-    <label class="block">
-      <span class="text-sm">Rating</span>
-      <input name="rating" type="number" min="0" max="5" step="0.1" value="5" class="w-full rounded-xl ring-1 ring-slate-300 px-3 py-2" />
-    </label>
-    <label class="block">
-      <span class="text-sm">Terjual</span>
-      <input name="sold" type="number" min="0" value="0" class="w-full rounded-xl ring-1 ring-slate-300 px-3 py-2" />
-    </label>
+{:else}
+  <div class="mt-10 rounded-2xl border bg-white p-8 text-center text-gray-600">
+    Belum ada produk. Tambahkan sekarang.
   </div>
+{/if}
 
-  <label class="flex items-center gap-2">
-    <input type="checkbox" name="freeShipping" class="h-4 w-4" />
-    <span class="text-sm">Gratis Ongkir</span>
-  </label>
-
-  <label class="block">
-    <span class="text-sm">Gambar (opsional)</span>
-    <input name="image" type="file" accept="image/*" class="w-full" />
-  </label>
-
-  <label class="flex items-center gap-2">
-    <input type="checkbox" name="isPublished" checked class="h-4 w-4" />
-    <span class="text-sm">Publish</span>
-  </label>
-
-
-  {#if form?.error}<p class="text-red-600 text-sm">{form.error}</p>{/if}
-  {#if form?.ok}<p class="text-emerald-600 text-sm">Produk tersimpan</p>{/if}
-
-  <button class="rounded-xl bg-blue-600 text-white px-5 py-2 font-semibold">Simpan</button>
-  </form>
-
-  <h2 class="text-xl font-bold mt-8 mb-4">Daftar Produk</h2>
-  {#if data?.items?.length === 0}
-    <p class="text-sm opacity-70">Belum ada produk.</p>
-  {:else}
-    <div class="overflow-x-auto rounded-xl border">
-      <table class="min-w-full text-sm">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="px-4 py-2 text-left">Name</th>
-            <th class="px-4 py-2">Price</th>
-            <th class="px-4 py-2">Stock</th>
-            <th class="px-4 py-2">Slug</th>
-            <th class="px-4 py-2">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each data.items as p}
-            <tr class="border-t">
-              <td class="px-4 py-2">
-                <a class="hover:underline" href={`/products/${p.slug ?? p.$id}`} target="_blank">{p.name ?? p.title ?? p.slug ?? p.$id}</a>
-              </td>
-              <td class="px-4 py-2 text-center">{p.price ?? '-'}</td>
-              <td class="px-4 py-2 text-center">{p.stock ?? '-'}</td>
-              <td class="px-4 py-2 text-center">{p.slug ?? '-'}</td>
-              <td class="px-4 py-2 flex gap-2 justify-center">
-                <a class="px-3 py-1 rounded bg-blue-600 text-white" href={`/dashboard/products/${p.$id}/edit`}>Edit</a>
-                <form method="POST" action="?/delete" class="inline" on:submit={(e)=>{ if(!confirm('Hapus produk ini?')) e.preventDefault(); }}>
-                  <input type="hidden" name="id" value={p.$id} />
-                  <button class="px-3 py-1 rounded bg-red-600 text-white" type="submit">Delete</button>
-                </form>
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+<!-- ADD -->
+<Modal bind:open={addOpen} title="Tambah Produk" size="lg" onClose={() => (addOpen = false)}>
+  <form
+    method="post"
+    action="?/create"
+    enctype="multipart/form-data"
+    use:enhance={handleEnhance}
+    class="grid gap-4 sm:grid-cols-2"
+  >
+    <label class="space-y-1">
+      <span class="text-sm">Nama</span>
+      <input name="name" required class="w-full rounded-xl border px-3 py-2" />
+    </label>
+    <label class="space-y-1">
+      <span class="text-sm">Harga (IDR)</span>
+      <input name="price" type="number" min="0" required class="w-full rounded-xl border px-3 py-2" />
+    </label>
+    <label class="space-y-1">
+      <span class="text-sm">Stok</span>
+      <input name="stock" type="number" min="0" required class="w-full rounded-xl border px-3 py-2" />
+    </label>
+    <label class="space-y-1">
+      <span class="text-sm">Gambar</span>
+      <input name="image" type="file" accept="image/*" class="w-full rounded-xl border px-3 py-2" />
+    </label>
+    <label class="col-span-full space-y-1">
+      <span class="text-sm">Deskripsi</span>
+      <textarea name="description" rows="3" class="w-full rounded-xl border px-3 py-2"></textarea>
+    </label>
+    <label class="col-span-full inline-flex items-center gap-2 text-sm">
+      <input type="checkbox" name="isPublished" class="h-4 w-4 rounded border" />
+      Published
+    </label>
+    <div class="col-span-full flex justify-end gap-2 pt-2">
+      <button type="button" class="rounded-xl px-4 py-2 hover:bg-gray-100" on:click={() => (addOpen = false)}>Batal</button>
+      <button class="rounded-xl bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800">Simpan</button>
     </div>
+  </form>
+</Modal>
+
+<!-- EDIT -->
+<Modal bind:open={editOpen} title="Edit Produk" size="lg" onClose={() => (editOpen = false)}>
+  {#if current}
+    <form
+      method="post"
+      action="?/update"
+      enctype="multipart/form-data"
+      use:enhance={handleEnhance}
+      class="grid gap-4 sm:grid-cols-2"
+    >
+      <input type="hidden" name="id" value={current.$id} />
+      <input type="hidden" name="oldImage" value={current.imageFileId ?? ""} />
+      <label class="space-y-1">
+        <span class="text-sm">Nama</span>
+        <input name="name" required class="w-full rounded-xl border px-3 py-2" value={current.name} />
+      </label>
+      <label class="space-y-1">
+        <span class="text-sm">Harga (IDR)</span>
+        <input name="price" type="number" min="0" required class="w-full rounded-xl border px-3 py-2" value={current.price} />
+      </label>
+      <label class="space-y-1">
+        <span class="text-sm">Stok</span>
+        <input name="stock" type="number" min="0" required class="w-full rounded-xl border px-3 py-2" value={current.stock} />
+      </label>
+      <label class="space-y-1">
+        <span class="text-sm">Ganti Gambar (opsional)</span>
+        <input name="image" type="file" accept="image/*" class="w-full rounded-xl border px-3 py-2" />
+      </label>
+      <label class="col-span-full space-y-1">
+        <span class="text-sm">Deskripsi</span>
+        <textarea name="description" rows="3" class="w-full rounded-xl border px-3 py-2">{current.description}</textarea>
+      </label>
+      <label class="col-span-full inline-flex items-center gap-2 text-sm">
+        <input type="checkbox" name="isPublished" class="h-4 w-4 rounded border" checked={current.isPublished} />
+        Published
+      </label>
+      <div class="col-span-full flex justify-end gap-2 pt-2">
+        <button type="button" class="rounded-xl px-4 py-2 hover:bg-gray-100" on:click={() => (editOpen = false)}>Batal</button>
+        <button class="rounded-xl bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800">Update</button>
+      </div>
+    </form>
   {/if}
+</Modal>
+
+<!-- DELETE -->
+<ConfirmDialog
+  bind:open={delOpen}
+  title="Hapus Produk"
+  message={current ? `Yakin hapus "${current.name}"? Tindakan ini tidak dapat dibatalkan.` : "Yakin hapus?"}
+  {loading}
+  onClose={() => (delOpen = false)}
+  onConfirm={() => {
+    if (!current) return;
+    const f = new FormData();
+    f.set("id", current.$id);
+    f.set("imageFileId", current.imageFileId ?? "");
+    loading = true;
+    fetch("?/delete", { method: "POST", body: f }).then(() => location.reload());
+  }}
+/>
